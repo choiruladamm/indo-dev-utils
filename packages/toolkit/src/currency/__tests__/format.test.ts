@@ -225,4 +225,32 @@ describe('formatCompact', () => {
       expect(formatCompact(500)).toBe('Rp 500');
     });
   });
+
+  describe('fractional amounts below 100.000', () => {
+    it('should round to whole Rupiah instead of leaking decimals', () => {
+      expect(formatCompact(12345.678)).toBe('Rp 12.346');
+      expect(formatCompact(250000 / 12)).toBe('Rp 20.833');
+      expect(formatCompact(999.5)).toBe('Rp 1.000');
+    });
+
+    it('should hand off to ribu when rounding reaches 100.000', () => {
+      expect(formatCompact(99999.6)).toBe('Rp 100 ribu');
+    });
+  });
+
+  describe('rounding at unit boundaries', () => {
+    it('should advance to the next unit instead of "1000 <unit>"', () => {
+      expect(formatCompact(999999)).toBe('Rp 1 juta');
+      expect(formatCompact(999999999)).toBe('Rp 1 miliar');
+      expect(formatCompact(999999999999)).toBe('Rp 1 triliun');
+    });
+
+    it('should keep values that round below 1000 in the same unit', () => {
+      expect(formatCompact(999400)).toBe('Rp 999,4 ribu');
+    });
+
+    it('should advance for negative amounts too', () => {
+      expect(formatCompact(-999999)).toBe('-Rp 1 juta');
+    });
+  });
 });
