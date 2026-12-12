@@ -92,6 +92,14 @@ export function formatRupiah(amount: number, options?: RupiahOptions): string {
   return result;
 }
 
+/** Compact units, largest first. @internal */
+const COMPACT_UNITS: ReadonlyArray<readonly [number, string]> = [
+  [1_000_000_000_000, 'triliun'],
+  [1_000_000_000, 'miliar'],
+  [1_000_000, 'juta'],
+  [1_000, 'ribu'],
+];
+
 /**
  * Formats a number in compact Indonesian format.
  *
@@ -140,18 +148,21 @@ export function formatCompact(
 
   let result: string;
 
-  if (abs >= 1_000_000_000_000) {
-    result = formatCompactValue(abs / 1_000_000_000_000, 'triliun');
-  } else if (abs >= 1_000_000_000) {
-    result = formatCompactValue(abs / 1_000_000_000, 'miliar');
-  } else if (abs >= 1_000_000) {
-    result = formatCompactValue(abs / 1_000_000, 'juta');
-  } else if (abs >= 100_000) {
-    result = formatCompactValue(abs / 1000, 'ribu');
-  } else if (abs >= 1_000) {
-    result = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  // Below 100.000 the amount is shown as whole Rupiah, so round first:
+  // fractions never leak through ("Rp 12.346", not "Rp 12.345.678").
+  const whole = Math.round(abs);
+
+  if (whole < 100_000) {
+    result = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   } else {
-    result = abs.toString();
+    // Pick the unit from the largest size that fits, then bump to the next
+    // unit if rounding to one decimal reaches 1000 ("1000 ribu" -> "1 juta").
+    let i = COMPACT_UNITS.findIndex(([size]) => abs >= size);
+    if (i > 0 && Math.round((abs / COMPACT_UNITS[i][0]) * 10) / 10 >= 1000) {
+      i -= 1;
+    }
+    const [size, unit] = COMPACT_UNITS[i];
+    result = formatCompactValue(abs / size, unit);
   }
 
   if (symbol) {

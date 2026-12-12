@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+#### Currency — formatCompact
+
+- Amounts below `100.000` are now rounded to whole Rupiah. Fractional input
+  such as `12345.678` or `250000 / 12` no longer leaks decimals
+  (`"Rp 12.346"`, `"Rp 20.833"`), so the output round-trips through `parseRupiah`.
+- The compact unit is now chosen after rounding. Values just under a boundary
+  advance to the next unit (`999999` → `"Rp 1 juta"`, not `"Rp 1000 ribu"`;
+  same for `miliar` and `triliun`).
+
 ## [0.9.2] - 2026-06-01
 
 ### Added
